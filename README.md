@@ -1,40 +1,42 @@
-# 傅立叶实验室 · Fourier Lab
+# 傅里叶实验室 · Fourier Lab
 
-一套用图像和语音学傅立叶变换的中文交互教程。从十八世纪的琴弦之争出发，跟着傅立叶研究热传导，再看狄利克雷怎样说明级数的收敛。动手用正弦曲线拼出铁棒的温度，再把同一种分解思路用到图像和语音上。
+一套以**历史演进为主线**、结合**行内交互图解**与**音画实战工坊**的中文傅里叶变换交互式教学网站。
+
+从 1747 年的琴弦波动之争出发，经过 1807 年傅里叶热传导与正交尺子、欧拉复平面旋转与连续变换、1965 年采样定理与 Cooley–Tukey FFT，最终深入短时傅里叶变换语音降噪、二维图像频谱橡皮擦与幅相互换实验。
 
 **[打开在线教程](https://mengman.github.io/fourier-lab/)**
 
-## 可以做什么
+## 章节与交互实验总览
 
-| 实验 | 怎么玩 |
-| --- | --- |
-| **热传导** | 调整正弦级数的项数和冷却时间，观察台阶状温度如何重建，以及高频为什么衰减得更快。 |
-| **频率探针** | 用滑块扫过由 3 Hz 和 7 Hz 叠加的波形。比较不同探针频率的读数，再转动相位，看看两个投影怎么变、幅度为什么保持不变。 |
-| **图像处理** | 对 128 × 128 的灰度图做二维 FFT，在低通、高通、陷波和完整重建之间切换。并排看原图、频谱和逆变换结果。 |
-| **语音处理** | 听普通话示例，比较加入 1 kHz 啸声前后和陷波后的语谱图。拖动分析窗长或观察时刻，也可以选择本地音频，浏览器内分析前 8 秒。 |
-| **JavaScript 练习** | 补完频点幅度、图像低通掩膜和语音陷波三个小函数。每题约 1–2 行，网页内可以运行测试，也能展开提示和参考答案。 |
+| 章节 | 历史问题 | 行内图解与交互实验 |
+| --- | --- | --- |
+| **序幕** | 复杂波与频谱的对应 | 实时互动时域 ↔ 频域画布，支持谐波滑块与方波/锯齿波预设 |
+| **01 琴弦之争** | 达朗贝尔行波 vs 伯努利驻波 | 行波/驻波等价动画；交互式拨弦 + 8 阶谐波 Web Audio 实时合成器 |
+| **02 热传导与级数** | 热方程特征函数与正交求系数 | 铁棒热力视图与曲率直觉；支持手绘初始温度的热传导实验室；红绿面积正交抵消实验 |
+| **03 旋转与变换** | 相位丢失难题与无限长推广 | 欧拉公式单位圆投影动画；周期拉长谱线变密实验；三联动复平面缠绕机 |
+| **04 采样与 FFT** | 离散混叠与 $O(N^2)$ 算力瓶颈 | 奈奎斯特混叠模拟器；8 点基-2 FFT 蝶形结构图与复杂度对比 |
+| **05 语音实战** | 持续啸叫与时频测不准 | 滑动 Hann 窗与时频分辨率盒子；STFT 语谱图工作台（支持陷波/低通/高通、上传音频与麦克风录制） |
+| **06 图像实战** | 二维空间频率与相位作用 | 二维频点波纹生成器；128×128 二维 FFT **频谱橡皮擦**与本地图片上传；幅度/相位互换实验 |
+| **07 代码挑战** | 把直觉落成可执行代码 | Web Worker 沙盒编写 DFT 核心循环、图像去网格掩膜与音频对称陷波，实时出图/出声 |
 
 ## 本地运行
 
-项目使用原生 HTML、CSS 和 JavaScript，无需安装前端依赖或执行构建。在仓库根目录启动静态服务器。
+项目使用原生 HTML、CSS 与 ES Modules，零构建依赖。在仓库根目录运行任意静态服务器即可（ES Modules 需通过 HTTP 访问，勿直接双击 `file://` 打开）：
 
 ```bash
-python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
+python -m http.server 8000 --bind 127.0.0.1 --directory dist
 ```
 
-打开 [本地教程](http://127.0.0.1:8000/)。
+然后在浏览器访问 [http://127.0.0.1:8000/](http://127.0.0.1:8000/)。
 
-## 文件与部署
+## 目录结构
 
-- [`dist/index.html`](dist/index.html) 存放教程文字和实验界面。
-- [`dist/lab.js`](dist/lab.js) 实现 DFT、FFT、图像滤波、语谱图和代码练习。
-- [`dist/style.css`](dist/style.css) 定义页面样式和响应式布局。
-- [`dist/speech.wav`](dist/speech.wav) 是内置的普通话合成语音样本。
+- [`dist/index.html`](dist/index.html) — 教程正文、行内交互图解与各实验界面
+- [`dist/style.css`](dist/style.css) — 响应式页面样式与主题设计
+- [`dist/js/math.js`](dist/js/math.js) — 1D/2D FFT、投影、Hann 窗与分贝转换等数学核心
+- [`dist/js/plot.js`](dist/js/plot.js) — 共享 Canvas 2D 绘图与指针坐标工具
+- [`dist/js/labs/`](dist/js/labs/) — 按章节拆分的交互实验室模块（`hero.js`, `ch1_string.js` ~ `ch7_code.js`）
+- [`dist/js/main.js`](dist/js/main.js) — 应用入口与导航高亮
+- [`dist/speech.wav`](dist/speech.wav) — 内置普通话语音样本
 
-推送到 `main` 时，[GitHub Actions 工作流](.github/workflows/pages.yml) 会把 `dist/` 发布到 GitHub Pages。
-
-## 延伸阅读
-
-- [3Blue1Brown · 用旋转理解傅立叶变换](https://www.3blue1brown.com/lessons/fourier-transforms/)
-- [OpenCV · 图像的二维傅立叶变换](https://docs.opencv.org/4.x/de/dbc/tutorial_py_fourier_transform.html)
-- [Audacity · 怎样读语谱图](https://manual.audacityteam.org/man/spectrogram_view.html)
+推送到 `main` 分支时，[GitHub Actions 工作流](.github/workflows/pages.yml) 会自动将 `dist/` 发布到 GitHub Pages。

@@ -1,186 +1,696 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="通过波形、图像和语音实验理解傅立叶变换。">
-<title>傅立叶实验室</title><link rel="stylesheet" href="style.css"><script defer src="lab.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="沿历史脉络与音画实战交互学习傅里叶变换：从琴弦、热传导、复平面旋转到数字采样、语谱图降噪与二维图像频谱编辑。">
+  <title>傅里叶实验室 · 从琴弦到音画实战</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="js/main.js"></script>
 </head>
 <body>
-<header><nav><a class="brand" href="#top"><b>∿</b> 傅立叶实验室</a><div class="navlinks"><a href="#history">从历史开始</a><a href="#signal">频率探针</a><a href="#image">图像处理</a><a href="#voice">语音处理</a><a href="#code">代码练习</a></div></nav></header>
+<header>
+  <nav>
+    <a class="brand" href="#top"><b>∿</b> 傅里叶实验室</a>
+    <div class="navlinks">
+      <a href="#ch1">01 琴弦之争</a>
+      <a href="#ch2">02 热传导与级数</a>
+      <a href="#ch3">03 旋转与变换</a>
+      <a href="#ch4">04 采样与 FFT</a>
+      <a href="#ch5">05 语音实战</a>
+      <a href="#ch6">06 图像实战</a>
+      <a href="#ch7">07 代码挑战</a>
+    </div>
+  </nav>
+</header>
+
 <main id="top">
-<section class="hero">
-<div class="wrap herogrid"><div><div class="eyebrow"><span></span> FOURIER LAB &nbsp; / &nbsp; 交互教程</div>
-<h1>从一根琴弦<br><em>走到傅立叶变换</em></h1>
-<p>拨一下琴弦，振动会怎样继续？加热一根铁棒，温度又会怎样变化？顺着这两个老问题走一遍，再看同一种思路怎么用来处理图像和语音。</p>
-<a class="primary" href="#history">从十八世纪的琴弦开始 <span>↓</span></a></div>
-<div class="heroart"><div class="instrument"><span>01 &nbsp; SIGNAL</span><span>02 &nbsp; SPECTRUM</span></div><canvas id="heroPlot" width="760" height="440" role="img" aria-label="叠加波形和分离后的频谱"></canvas><div class="instrument"><span>时间域</span><span>频率域</span></div></div></div>
-</section>
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap herogrid">
+      <div>
+        <div class="eyebrow"><span></span> FOURIER LAB · 历史脉络 × 交互实验</div>
+        <h1>三百年前的难题，<br>如何变成了<em>音画魔法</em></h1>
+        <p>为什么拨一下琴弦就能听到音色？铁棒冷却为什么抹平尖角？一段混着刺耳啸声的录音、一张布满摩尔纹的照片，怎么在另一个世界里“一刀切掉”干扰？顺着十八世纪到数字时代的问题链条，亲手把公式拨响、画亮。</p>
+        <a class="primary" href="#ch1">从 1747 年的琴弦开始 <span>↓</span></a>
+      </div>
 
-<section id="history" class="wrap chapter">
-<div class="kicker"><b>序章</b> FOLLOW THE DISCOVERY</div>
-<h2>如果你只知道现在，怎么预测下一刻？</h2>
+      <div class="heroart">
+        <div class="instrument"><span>01 · 时间波形</span><span>实时互动 · 谐波合成</span><span>02 · 频率成分</span></div>
+        <canvas id="heroPlot" width="760" height="440" role="img" aria-label="实时互动的波形与频谱图"></canvas>
+        <div class="preset-row">
+          <button class="chip-btn" type="button" data-hero-preset="mix">双频混合</button>
+          <button class="chip-btn" type="button" data-hero-preset="square">近似方波</button>
+          <button class="chip-btn" type="button" data-hero-preset="saw">近似锯齿波</button>
+        </div>
+        <div class="hero-controls">
+          <label>1f₀ <output id="heroH1Val"></output><input id="heroH1" type="range" min="-1" max="1" step="0.05" value="1"></label>
+          <label>2f₀ <output id="heroH2Val"></output><input id="heroH2" type="range" min="-1" max="1" step="0.05" value="0"></label>
+          <label>3f₀ <output id="heroH3Val"></output><input id="heroH3" type="range" min="-1" max="1" step="0.05" value="0.55"></label>
+          <label>4f₀ <output id="heroH4Val"></output><input id="heroH4" type="range" min="-1" max="1" step="0.05" value="0"></label>
+          <label>5f₀ <output id="heroH5Val"></output><input id="heroH5" type="range" min="-1" max="1" step="0.05" value="0.25"></label>
+          <label>6f₀ <output id="heroH6Val"></output><input id="heroH6" type="range" min="-1" max="1" step="0.05" value="0"></label>
+        </div>
+      </div>
+    </div>
+  </section>
 
-<div class="reading">
-<h3>1740–1750 年代 · 琴弦为什么可以拆开算？</h3>
-<p>拨一根两端固定的琴弦。假设你知道松手时弦的形状和速度，能算出下一刻整根弦的位置吗？达朗贝尔从波动方程出发，把弦的运动写成向两边行进的波。丹尼尔·伯努利在同一场争论里给了另一种看法：把弦的运动看成许多种<strong>驻波</strong>叠在一起。</p>
-<p>想象三种简单形状：整根弦鼓成一拱，两段分别向上、向下鼓起，再到三段交替鼓起。它们都能让两端保持不动，各自会按自己的频率振动。方程是线性的，把两个解加起来还是解。这样就有了一个办法：先拆成容易预测的形状，再把它们各自往后演化，最后加起来。</p>
-<p><strong>但起点怎么拆？</strong> 随手拨出来的弦可能带着一个尖角。光知道正弦波可以相加，还没说明它们能不能拼出这种形状，也没告诉我们每种波该放多少。这是争论留下的难题。 <a href="https://www.math.rug.nl/bernoulli/vorigelezingen/lezing02/lezing02.pdf">振动弦争论的史料梳理 ↗</a></p>
+  <!-- CHAPTER 1 -->
+  <section id="ch1" class="wrap chapter">
+    <div class="kicker"><b>CHAPTER 01</b> 1747–1753 · 琴弦之争与叠加思想</div>
+    <h2>拨一下琴弦，世界是怎么把简单动作叠出复杂形状的？</h2>
+    <p class="lead">傅里叶的故事其实比傅里叶早半个世纪开始。十八世纪中叶，欧洲最顶尖的数学家们为了一根小提琴弦吵得不可开交。</p>
 
-<h3>1807–1822 年 · 傅立叶把问题带到热传导</h3>
-<p>傅立叶在 1807 年提交了固体热传播的研究，1822 年出版《热的解析理论》。用一个简化模型跟着他的思路走：铁棒两端一直保持冷却，起初只有中间一段被加热。我们知道初始温度，想算一会儿之后每个位置有多热。</p>
-<p>先挑最容易算的初始形状：中间高、两端为零的一拱正弦曲线。它冷却时，<strong>曲线形状保持，整条曲线一起缩矮</strong>。更密的正弦形状也有这个性质，而且缩得更快。于是难题回来了：真正的初始温度像一个台阶，有一段平顶和两个陡边，能不能用这些光滑曲线拼出来？ <a href="https://mathshistory.st-andrews.ac.uk/Biographies/Fourier/">研究经过 ↗</a> · <a href="https://www.e-rara.ch/doi/10.3931/e-rara-19706">1822 年原著 ↗</a></p>
-</div>
+    <div class="reading">
+      <p>1747 年，达朗贝尔写出了描述琴弦振动的<a class="wiki" href="https://en.wikipedia.org/wiki/Wave_equation" target="_blank" rel="noopener">波动方程 ↗</a>：如果把琴弦拉成一个形状然后松手，它会裂成两股完全一样的波，分别向左、向右以恒定速度奔跑、在两端倒立反射。几年后，<a class="wiki" href="https://en.wikipedia.org/wiki/Daniel_Bernoulli" target="_blank" rel="noopener">丹尼尔·伯努利 ↗</a>提出了一个听起来截然不同的猜想：琴弦的运动根本不是“左右乱跑的波”，而是许多个<strong>原地不动的<a class="wiki" href="https://en.wikipedia.org/wiki/Standing_wave" target="_blank" rel="noopener">驻波（谐波） ↗</a></strong>同时振动、再加在一起。</p>
+      <p>欧拉立刻提出尖锐质疑：<strong>“你随手拉起琴弦，指尖处明明有一个尖锐的折角；正弦曲线处处光滑，怎么可能拼出尖角？”</strong> 两种完全不同的物理图像，真的能给出同一个结果吗？</p>
+    </div>
 
-<div class="lab">
-<div class="labhead"><span>历史实验</span><strong>用一条条正弦曲线拼出铁棒的温度</strong></div>
-<div class="controls">
-<label>最多叠加到第几项 <output id="heatTermsVal"></output><input id="heatTerms" type="range" min="1" max="49" value="1"></label>
-<label>冷却时间（归一化） <output id="heatTimeVal"></output><input id="heatTime" type="range" min="0" max=".15" step=".001" value="0"></label>
-</div>
-<div class="pair">
-<figure><figcaption>整根棒的温度 <span>横轴：沿棒的位置 · 纵轴：相对冷端的归一化温度 · 灰：初始目标 · 绿：当前重建</span></figcaption><canvas id="heatPlot" width="720" height="300" role="img" aria-label="目标台阶温度与正弦级数重建"></canvas></figure>
-<figure><figcaption>拆开看两项 <span>横轴：沿棒的位置 · 纵轴：该项对温度的贡献 · 绿：第 1 项 · 紫：第 3 项</span></figcaption><canvas id="heatModes" width="720" height="300" role="img" aria-label="温度级数的第一项和第三项"></canvas></figure>
-</div>
-<div class="note"><b>当前读数</b><p id="heatNote"></p></div>
-</div>
-<ol class="steps">
-<li>时间先留在 <strong>0</strong>。只留第 1 项，看看一拱正弦为什么拼不出平顶。把项数调到 <strong>3</strong>，再调到 <strong>25</strong>，观察中间怎么变平、台阶怎么变陡。</li>
-<li>盯住台阶旁的波纹，把项数从 <strong>25</strong> 加到 <strong>49</strong>。它们挤到更窄的区域。再把时间略往右拖，观察温度的陡边怎样变圆。</li>
-<li>在右图比较第 1 项和第 3 项。想一想：如果密的起伏消失得更快，过一会儿整根棒的温度更像哪一条？</li>
-</ol>
-<details><summary>展开计算 · 怎么知道每条正弦曲线该放多少？</summary>
-<p>拿待测的正弦曲线乘上初始温度，再沿全棒积分。不同编号的正弦互乘，正负面积恰好抵消。同一条正弦乘自己，面积是正的。所以要测第 n 项，就只拿第 n 条曲线当尺子。下一节用四个采样点做的乘加，是同一种测量。</p>
-<p>棒长和热扩散率都设为 1，位置从 0 到 1。第 n 项的初始系数是 <strong>2∫₀¹ T(x,0) sin(nπx) dx</strong>。这里热段只占 x=1/3 到 2/3，积分只在热段上有贡献。随时间推移，该项系数再乘 <strong>exp(−n²π²t)</strong>。正弦越密，曲率越大，衰减就越快。这也解释了右图为什么会先失去第 3 项。</p>
-</details>
+    <!-- Inline Explainer 1 -->
+    <div class="explainer">
+      <div class="explainer-head">
+        <div><span>图解 01</span> <strong>达朗贝尔（行波） vs 伯努利（驻波）：两条路竟走到同一处</strong></div>
+        <button class="chip-btn light" id="expWavePlay" type="button">▶ 播放波动动画</button>
+      </div>
+      <div class="explainer-body">
+        <div class="controls" style="padding: 0 0 12px;">
+          <label>演化时刻 <output id="expWaveTimeVal"></output><input id="expWaveTime" type="range" min="0" max="1" step="0.005" value="0.08"></label>
+        </div>
+        <div class="pair" style="padding: 0;">
+          <figure>
+            <figcaption>达朗贝尔视角 <span>左行波 + 右行波（虚线）= 总弦形（绿）</span></figcaption>
+            <canvas id="expWaveDualLeft" width="460" height="220"></canvas>
+          </figure>
+          <figure>
+            <figcaption>伯努利视角 <span>1/2/3 阶驻波（虚线）相加 = 总弦形（绿）</span></figcaption>
+            <canvas id="expWaveDualRight" width="460" height="220"></canvas>
+          </figure>
+        </div>
+        <p class="explainer-caption">拖动时刻或播放动画：左边把三角形折角拆成“左右赛跑的波”，右边拆成“原地呼吸的各阶正弦波”，最终绿色总曲线分毫不差地重合。</p>
+      </div>
+    </div>
 
-<div class="reading synthesis">
-<h3>1829 年 · 狄利克雷追问：加到无穷项，到底等于什么？</h3>
-<p>你看到加了几十项，台阶边上还有波纹。有限项画得像，和无穷项真的收敛，是两个问题。狄利克雷给出了收敛的充分条件。像实验里这样的分段平滑曲线，连续处的级数收敛到原值；跳变处则收敛到左右极限的平均。于是两个跳变点处的极限是 <strong>(0 + 1) ÷ 2 = 0.5</strong>。这也提醒我们，严格说清「拼出来」是什么意思，本身就是研究的一步。 <a href="https://arxiv.org/abs/0806.1294">狄利克雷 1829 年论文 ↗</a></p>
+    <div class="lab">
+      <div class="labhead"><span>实验 01</span><strong>交互拨弦与谐波音色合成器（支持发声）</strong></div>
+      <div class="controls">
+        <label>拨弦位置 <output id="stringPluckPosVal"></output><input id="stringPluckPos" type="range" min="0.08" max="0.92" step="0.01" value="0.28"></label>
+        <label>基频音高 f₀ <output id="stringFreqVal"></output><input id="stringFreq" type="range" min="110" max="440" step="1" value="220"></label>
+      </div>
+      <div class="audiobar">
+        <button class="action" id="stringPlay" type="button">▶ 试听当前音色</button>
+        <button class="chip-btn light" type="button" data-str-preset="pluck">三角拨弦</button>
+        <button class="chip-btn light" type="button" data-str-preset="pure">纯正弦（音叉）</button>
+        <button class="chip-btn light" type="button" data-str-preset="square">方波（单簧管味）</button>
+        <button class="chip-btn light" type="button" data-str-preset="saw">锯齿波（提琴味）</button>
+        <button class="chip-btn light" type="button" data-str-preset="triangle">三角波（长笛味）</button>
+      </div>
+      <div class="harmonic-grid">
+        <label>1 阶 f₀ <output id="strH1Val"></output><input id="strH1" type="range" min="0" max="1" step="0.01" value="1"></label>
+        <label>2 阶 2f₀ <output id="strH2Val"></output><input id="strH2" type="range" min="0" max="1" step="0.01" value="0"></label>
+        <label>3 阶 3f₀ <output id="strH3Val"></output><input id="strH3" type="range" min="0" max="1" step="0.01" value="0"></label>
+        <label>4 阶 4f₀ <output id="strH4Val"></output><input id="strH4" type="range" min="0" max="1" step="0.01" value="0"></label>
+        <label>5 阶 5f₀ <output id="strH5Val"></output><input id="strH5" type="range" min="0" max="1" step="0.01" value="0"></label>
+        <label>6 阶 6f₀ <output id="strH6Val"></output><input id="strH6" type="range" min="0" max="1" step="0.01" value="0"></label>
+        <label>7 阶 7f₀ <output id="strH7Val"></output><input id="strH7" type="range" min="0" max="1" step="0.01" value="0"></label>
+        <label>8 阶 8f₀ <output id="strH8Val"></output><input id="strH8" type="range" min="0" max="1" step="0.01" value="0"></label>
+      </div>
+      <div class="pair">
+        <figure>
+          <figcaption>琴弦实时振动 <span>点击或拖动琴弦任意位置即可拨弦</span></figcaption>
+          <canvas id="stringCanvas" class="interactive-canvas" width="720" height="280"></canvas>
+        </figure>
+        <figure>
+          <figcaption>各阶谐波频谱 <span>橙点代表反相谐波</span></figcaption>
+          <canvas id="stringSpec" width="720" height="280"></canvas>
+        </figure>
+      </div>
+      <div class="note"><b>听一听</b><p id="stringNote"></p></div>
+    </div>
 
-<h3>从级数到变换，再到电脑里的 FFT</h3>
-<p>有限长的棒限制了可以用的波形：两端都得落在零点，所以整根棒只能放进整数个半波。把棒加长，允许的空间频率就排得更密。傅立叶在研究无限长区域时也用了连续频率的积分表示。这就给了我们从<strong>傅立叶级数</strong>走到<strong>傅立叶变换</strong>的一条路：把一项项相加，推广到对连续频率积分。 <a href="https://www.originalsources.com/Document.aspx?DocID=L5RU6C4CTZPDVI8">傅立叶原著的无限长热传导节选 ↗</a></p>
-<p>电脑手里是有限个采样值，直接算的是<strong>离散傅立叶变换（DFT）</strong>。后来遇到的新难题是算得太慢：每个频点都从头扫一遍样本，N 个频点大约要做 N² 次运算。1965 年，Cooley 和 Tukey 发表了一种快速算法。以偶数长度为例，可以把偶数下标和奇数下标的样本各做一个较小的 DFT，再合起来复用结果。这类算法叫 <strong>FFT</strong>，算出的仍是同一组 DFT 系数。 <a href="https://research.ibm.com/publications/an-algorithm-for-the-machine-calculation-of-complex-fourier-series">Cooley 与 Tukey 的论文 ↗</a></p>
-</div>
-<a class="lesson-link" href="#why">下一步 · 把铁棒换成一段录音 ↓</a>
-</section>
+    <ol class="steps">
+      <li>点击「▶ 试听当前音色」，然后切换<strong>纯正弦 / 方波 / 锯齿波</strong>，在同一个 220 Hz 音高下听出完全不同的乐器质感——<strong>音色，就是谐波比例的听觉别名</strong>。</li>
+      <li>把拨弦点从琴弦正中间（50%）拖到靠近琴枕（12%），看偶次谐波（2、4、6 阶）如何瞬间亮起。</li>
+    </ol>
+    <details>
+      <summary>展开推导 · 为什么伯努利只靠驻波就能写出通解？</summary>
+      <p>两端固定的琴弦满足线性波动方程 ∂²y/∂t² = c² ∂²y/∂x² 且 y(0,t)=y(1,t)=0。分离变量可得第 n 阶本征驻波 yₙ(x,t) = sin(nπx) cos(nπct)。由于方程是线性的，任意多阶驻波相加仍是解。</p>
+      <div class="formula">y(x, t) = Σₙ₌₁^∞ [aₙ cos(nπct) + bₙ sin(nπct)] · sin(nπx)</div>
+      <p>但 1750 年代没有解决的关键问题是：<strong>给定任意初始形状 f(x)，有没有一套通用办法算出系数 aₙ，又能否保证无穷项加完真的收敛到原形状？</strong> 这把接力棒交给了半个世纪后的傅里叶。</p>
+    </details>
+  </section>
 
-<section id="why" class="wrap chapter">
-<div class="kicker"><b>转场</b> FROM HEAT TO SOUND</div>
-<h2>听得见的尖声，为什么圈不出来？</h2>
-<div class="reading">
-<p>铁棒上，我们把沿位置起伏的温度拆成了几种空间频率。现在把位置换成时间，试着拆一段声音。想象你录下了一句话。回放时，人声背后始终有一声尖锐的「吱——」。目标很具体：<strong>尽量保留说话声，只把那条持续的尖声压低。</strong></p>
-<p>录音波形的横轴是时间，纵轴是麦克风在那一刻测到的信号。某个采样点的读数是人声和尖声加在一起的值。你能圈出尖声出现的时间吗？它贯穿整句话。删掉任何一段，就会同时删掉那段话。</p>
-<p>换个问法：<strong>这条录音里，有没有一种始终按同样速度重复的起伏？</strong> 每秒重复 1 次叫 1 Hz。实验里的尖声每秒重复 1,000 次，所以我们希望找到并压低 1,000 Hz 附近的成分。</p>
-</div>
-<div class="viewpoints">
-<div><h3>沿时间看</h3><p>横轴是时间（秒），纵轴是麦克风在那一刻测到的信号值。波形可以用来找停顿、起音和突然出现的响声。</p></div>
-<div><h3>沿频率看</h3><p>横轴是频率（Hz），纵轴是幅度，也就是这段信号里对应频率的波有多强。比如 7 Hz 处的峰越高，表示每秒重复 7 次的成分越强。傅立叶变换还会记录相位，它描述这条波相对于参考波偏移了多少。这里的幅度谱只画幅度。</p></div>
-</div>
-<div class="reading">
-<p>傅立叶变换把同一段信号从第一种坐标换到第二种坐标。如果手里只有原始波形，要怎样查出里面有没有某种速度的波？先把录音简化成几笔能算清楚的数字。</p>
-</div>
-<a class="lesson-link" href="#signal">下一步 · 算出一个频率的强度 ↓</a>
-</section>
+  <!-- CHAPTER 2 -->
+  <section id="ch2" class="wrap chapter">
+    <div class="kicker"><b>CHAPTER 02</b> 1807–1829 · 热传导的豪赌与正交尺子</div>
+    <h2>为什么傅里叶非要用正弦波，又怎样算出每条波放多少？</h2>
+    <p class="lead">1807 年，曾随拿破仑远征埃及的<a class="wiki" href="https://en.wikipedia.org/wiki/Joseph_Fourier" target="_blank" rel="noopener">约瑟夫·傅里叶 ↗</a>向法国科学院提交了一篇研究固体热传播的论文。他在解决工程难题时，顺手颠覆了整个数学界。</p>
 
-<section id="signal" class="wrap chapter">
-<div class="kicker"><b>01</b> THE INTUITION</div><h2>用一把尺子，找一种频率</h2>
-<div class="reading">
-<p>假设手里有四个样本 <code>[3, 2, 1, 2]</code>。它们围绕 2 起伏，看起来像一轮波。我们试着测量「每四个样本转一圈」的成分。取一条同频率的余弦当参考，恰好是 <code>[1, 0, −1, 0]</code>。</p>
-<h3>先乘，再加</h3>
-<p>把对应位置相乘，再把四个积加起来。参考波的正值给波峰加分，负值把波谷的贡献也转成加分。这里特意拆开算一次，看看平坦的底座和起伏各贡献了多少。</p>
-<div class="sample-table"><table>
-<thead><tr><th scope="col">拿什么去测</th><th scope="col">逐项相乘</th><th scope="col">加起来</th></tr></thead>
-<tbody>
-<tr><th scope="row">原信号 [3, 2, 1, 2]</th><td>[3, 0, −1, 0]</td><td><strong>2</strong></td></tr>
-<tr><th scope="row">平坦底座 [2, 2, 2, 2]</th><td>[2, 0, −2, 0]</td><td>0</td></tr>
-<tr><th scope="row">同频起伏 [1, 0, −1, 0]</th><td>[1, 0, 1, 0]</td><td><strong>2</strong></td></tr>
-</tbody></table></div>
-<p>所以这次得到的 2 全来自那轮起伏。底座在参考波的正半轮和负半轮得到的分数恰好抵消。在离散傅立叶变换（DFT）使用的整数频点上，不同频率的参考波也有这种抵消性质。于是可以对同一批样本换一把尺子，再测另一种频率。</p>
-<h3>只用一条余弦，会漏掉什么？</h3>
-<p>把同一轮起伏挪后一个样本，变成 <code>[0, 1, 0, −1]</code>。它的起伏速度没变，可与原来的余弦逐项相乘，和却是 0。再拿一条错开四分之一圈的参考波，也就是正弦方向，就能测到它。两次乘加得到两个坐标，合起来才能描述这轮波有多强、从哪里开始。这两个信息就是<strong>幅度</strong>和<strong>相位</strong>。</p>
-</div>
-<ol class="steps">
-<li>保持默认相位。把探针从 <strong>3 Hz</strong> 移到 <strong>4 Hz</strong>，再到 <strong>7 Hz</strong>。看橙点和下方读数，哪个频率几乎没测到？</li>
-<li>把 <strong>7 Hz 分量强度</strong>拖到 0。看频谱右边那根峰消失，左边的 3 Hz 峰仍在。</li>
-<li>把探针拨回 <strong>3 Hz</strong>。将初相位从 <strong>0°</strong>拖到 <strong>90°</strong>。观察读数怎样从余弦投影转到负正弦投影，匹配度是否变化。</li>
-</ol>
-<div class="lab"><div class="labhead"><span>实验 01</span><strong>扫过混合波形</strong></div>
-<div class="controls"><label>探针频率 <output id="probeVal"></output><input id="probe" type="range" min="0" max="12" step=".25" value="3"></label><label>7 Hz 分量强度 <output id="mixVal"></output><input id="mix" type="range" min="0" max="1" step=".05" value=".55"></label><label>3 Hz 初相位 <output id="phaseVal"></output><input id="phase" type="range" min="0" max="180" step="15" value="0"></label></div>
-<div class="pair"><figure><figcaption>一秒信号 <span>横轴：时间（秒） · 纵轴：信号值 · 蓝绿：混合波形 · 紫：探针参考波</span></figcaption><canvas id="wave" width="720" height="300" aria-label="信号和探针波形" role="img"></canvas></figure><figure><figcaption>频谱 <span>横轴：频率（Hz） · 纵轴：幅度 · 橙线：当前探针 · 圆点：整数频点</span></figcaption><canvas id="probePlot" width="720" height="300" aria-label="混合信号幅度谱" role="img"></canvas></figure></div>
-<div class="note"><b>试试看</b><p id="probeNote"></p></div></div>
-<details><summary>展开公式 · 两次乘加怎样变成一个复数？</summary>
-<p>取 N 个样本 x[n]，采样率为 fₛ。第 k 个频点的频率是 k·fₛ/N。把 x[n] 分别乘以余弦和负正弦，再沿 n 求和，得到 X[k] 的实部与虚部。</p>
-<div class="formula">X[k] = Σₙ x[n] · (cos(2πkn/N) − i·sin(2πkn/N))</div>
-<p>|X[k]| 是复数的长度，arg X[k] 是角度。转动相位滑块时，3 Hz 的幅度不变，但复数的方向会变。这里一秒有 128 个样本，DFT 的频点间隔为 1 Hz。滑块还能试探小数频率，所以橙色标记可以落在整数频点之间。图中正频率的幅度以 2|X[k]|/N 显示，直流项以 |X[0]|/N 显示。</p>
-<p>DFT 计算这 N 个离散频点。FFT 是快速计算同一组结果的算法。连续时间傅立叶变换用积分，这里的数字实验用有限次求和。</p>
-</details>
-<div class="reading synthesis">
-<h3>怎样把信号拼回去？</h3>
-<p>想回到刚才的 <code>[3, 2, 1, 2]</code>，只需把底座 <code>[2, 2, 2, 2]</code> 和起伏 <code>[1, 0, −1, 0]</code> 加回去。逆变换做的就是这件事，只是会按各频点保存的幅度和相位，叠加更多的波。只留下幅度，就会丢掉波峰在什么位置的信息。</p>
-<p>现在有了处理干扰的方法：<strong>先拆开，压低想去掉的成分，再拼回去。</strong> 下一节先在图像里做一次，结果可以直接用眼睛比较。之后回到开头的录音，听听同样的方法能做到什么。</p>
-</div>
-</section>
+    <div class="reading">
+      <p>设想一根两端始终冰冷（温度为 0）的铁棒，起初只有中间一段被烤得通红（台阶状温度分布）。求随后任意时刻每个位置的温度，需要解<a class="wiki" href="https://en.wikipedia.org/wiki/Heat_equation" target="_blank" rel="noopener">热传导方程 ↗</a>。</p>
+      <p>为什么它比琴弦更青睐正弦曲线？秘密藏在<strong>曲率</strong>里：一个位置冷却多快，取决于它比左右邻居“凸”出多少。一条光滑的单拱正弦曲线，<strong>凸出越高的地方弯曲得也越急</strong>，结果冷却时整条曲线形状一丝不变，只是等比例缩矮！而密密麻麻的高频正弦曲率极大，热量一散就飞速归零。</p>
+    </div>
 
-<section id="image" class="wrap chapter">
-<div class="kicker"><b>02</b> SPATIAL FREQUENCY</div><h2>照片里的频率，沿空间变化</h2>
-<p class="lead">现在把录音换成一张被细网格盖住的风景图。沿图像从左到右看，宽条纹的灰度变化慢，细条纹的灰度变化快。这里一轮用「走过多少像素」来衡量。网格还会沿上下方向重复，所以图像频谱需要两个坐标，分别表示横向、纵向变化有多快。</p>
-<ol class="steps">
-<li>先选<strong>粗细叠加条纹</strong>，把操作设为<strong>完整频谱</strong>。找中心外的两对亮点，猜哪一对来自细条纹。离中心越远，变化越快。</li>
-<li>切到<strong>低通</strong>，把半径降到 <strong>12</strong>。细条纹淡去，粗条纹留下。频域里的圆圈控制的是保留哪些变化速度。</li>
-<li>换回<strong>山峦与网格干扰</strong>，在低通与<strong>陷波</strong>之间切换。观察哪一种既能压低网格，又能让山脊边缘更清楚。</li>
-</ol>
-<div class="lab"><div class="labhead"><span>实验 02</span><strong>在频谱上做减法</strong></div>
-<div class="controls"><label>输入图像<select id="pattern"><option value="scene">山峦与网格干扰</option><option value="stripes">粗细叠加条纹</option><option value="edges">方块与圆形</option></select></label>
-<label>频域操作<select id="mask"><option value="low">低通 · 保留中心</option><option value="high">高通 · 保留外围</option><option value="notch">陷波 · 去除周期网格</option><option value="all">完整频谱 · 原样重建</option></select></label>
-<label>截止半径 <output id="radiusVal"></output><input id="radius" type="range" min="1" max="91" value="12"></label></div>
-<div class="triple imagegrid"><figure><figcaption>输入 <span>128 × 128</span></figcaption><canvas id="original" width="128" height="128" aria-label="输入灰度图" role="img"></canvas></figure>
-<figure><figcaption>二维频谱 <span>中心为直流</span></figcaption><canvas id="imageSpectrum" width="128" height="128" aria-label="频谱及滤波保留区域" role="img"></canvas></figure>
-<figure><figcaption>逆变换 <span id="imageLabel"></span></figcaption><canvas id="recon" width="128" height="128" aria-label="滤波重建结果" role="img"></canvas></figure></div>
-<div class="note"><b>试试看</b><p id="imageNote"></p></div></div>
-<details><summary>展开公式 · 图像为什么要做两次一维变换？</summary>
-<p>二维基底同时沿 x、y 转动，指数里是 ux/W + vy/H。先对每行做一维 DFT，再对每列做一维 DFT，等价于一次二维 DFT。坐标 (u,v) 表示沿图宽和图高各走过几轮。灰度是实数，所以亮点常成对出现在中心两侧。掩膜要同时改一对点，逆变换才能保持实数。</p>
-<p>频谱图用对数亮度让弱分量也看得见。计算时同时保留复数的实部和虚部。高通结果把零映射为中灰，以显示正负两侧的边缘响应；理想硬截止有时还会产生振铃。</p></details></section>
+    <!-- Inline Explainer 2 -->
+    <div class="explainer">
+      <div class="explainer-head">
+        <div><span>图解 02</span> <strong>热力棒与曲率直觉：为什么正弦波是热方程的“天生特征形状”</strong></div>
+      </div>
+      <div class="explainer-body">
+        <div class="controls" style="padding: 0 0 12px;">
+          <label>初始温度形状
+            <select id="expHeatMode">
+              <option value="step">台阶温度（中间加热）</option>
+              <option value="sine">单拱正弦温度</option>
+            </select>
+          </label>
+          <label>冷却时间 t <output id="expHeatTVal"></output><input id="expHeatT" type="range" min="0" max="0.06" step="0.001" value="0.005"></label>
+        </div>
+        <canvas id="expHeatBar" width="760" height="250"></canvas>
+        <p class="explainer-caption">切到「单拱正弦」拖动时间 t：曲线形状丝毫不变，只是整体缩矮；切回「台阶温度」，拐角处曲率极陡，一松手就被磨成圆角——因为高频成分衰减得太快了。</p>
+      </div>
+    </div>
 
-<section id="voice" class="wrap chapter">
-<div class="kicker"><b>03</b> TIME &amp; FREQUENCY</div><h2>语音里的频率，随时间变化</h2>
-<div class="reading">
-<p>回到开头的录音。细网格在图像里反复出现，持续啸声在录音里反复出现。它们都能在频谱中留下集中的峰，可以用相同的思路压低。</p>
-<p>不过人声一直在变。整段录音的幅度谱能让我们发现突出的频率，却很难看出「啊」和「衣」分别在哪一刻出现。我们把录音切成彼此重叠的短片段，每段各做一次 FFT，把得到的幅度谱一列列排开。这就是<strong>语谱图</strong>。图中一列就是下方那张幅度谱，向右移动选中时刻，相当于翻到下一小段录音。</p>
-</div>
-<ol class="steps">
-<li>先播放<strong>普通话示例</strong>，再选<strong>示例 + 1 kHz 啸声</strong>播放。找一条横跨说话和停顿的亮线。它为什么是水平的？</li>
-<li>拖动<strong>观察时刻</strong>，对比发音处和停顿处的幅度谱。试试把窗长从 <strong>256 点</strong>改到 <strong>2048 点</strong>，观察亮线和发音起止的位置哪个更容易读。</li>
-<li>切到<strong>陷波处理后</strong>，再听一遍。比较 1 kHz 附近的亮线、人声和停顿。语音在附近的频率成分也会一起被削弱，这就是滤波的取舍。</li>
-</ol>
-<div class="lab"><div class="labhead"><span>实验 03</span><strong>听见并看见一段语音</strong></div>
-<div class="controls"><label>音源<select id="audioMode"><option value="clean">普通话 · 合成语音</option><option value="noisy">示例 + 1 kHz 啸声</option><option value="filtered">陷波处理后</option><option value="upload" disabled>本地音频</option></select></label>
-<label>分析窗长 <output id="windowVal"></output><input id="window" type="range" min="8" max="11" step="1" value="9"></label>
-<label>本地音频（最多分析前 8 秒）<input type="file" id="audioFile" accept="audio/*"></label></div>
-<div class="audiobar"><button class="action" id="play" type="button">▶ 播放</button><span id="audioStatus" role="status">加载示例语音…</span></div>
-<figure class="audiofig"><figcaption>语谱图 <span>横轴：时间（秒） · 纵轴：频率（Hz） · 越亮表示幅度越强</span></figcaption><canvas id="spectrogram" width="1000" height="370" aria-label="音频短时傅立叶变换语谱图" role="img"></canvas></figure>
-<div class="audioprobe"><label for="frame">观察时刻 <output id="frameVal"></output></label><input type="range" id="frame" min="0" max="1000" value="300"></div>
-<figure class="audiofig"><figcaption>所选时刻的幅度谱 <span>横轴：Hz · 纵轴：相对幅度（dB）</span></figcaption><canvas id="slice" width="1000" height="230" aria-label="所选时间窗的幅度谱" role="img"></canvas></figure>
-<div class="note"><b>试试看</b><p>切到「示例 + 1 kHz 啸声」听一遍，找贯穿语音的水平亮线。再切到「陷波处理后」比较。对付窄带干扰，只压低附近一小段频率，比切掉整片高频更能保留原来的声音。</p></div></div>
-<details><summary>展开公式 · 窗长如何影响语谱图？</summary>
-<p>这里对每段乘 Hann 窗，让边缘平滑下降，再做 FFT。以 16 kHz 采样率为例，512 个样本覆盖 32 ms，频点间隔约 31.25 Hz。长窗把频点排得更密，能更清楚地分开相近的持续频率，但快速变化会在时间上被抹宽。短窗适合观察发音转折。</p>
-<p>有声元音常出现间隔近似固定的谐波，间隔和基频相关。频谱包络上的宽峰反映声道共振，称为共振峰。练习先找亮的谐波带，再比较「啊、衣、乌」的能量分布。</p></details></section>
+    <div class="reading">
+      <p>傅里叶据此写出他的大胆断言（后来写进 1822 年《热的解析理论》）：<strong>哪怕是不连续的台阶形状，也能拆成无穷多条正弦曲线之和</strong>——即<a class="wiki" href="https://en.wikipedia.org/wiki/Fourier_series" target="_blank" rel="noopener">傅里叶级数 ↗</a>。论文当场遭到了拉格朗日的反对。直到 1829 年，德国数学家狄利克雷严格证明了收敛的<a class="wiki" href="https://en.wikipedia.org/wiki/Dirichlet_conditions" target="_blank" rel="noopener">狄利克雷条件 ↗</a>：在连续点级数精准收敛到原值，在跳变台阶处收敛到左右极限的中点（0.5）；而有限项截断时台阶旁始终留着约 9% 的过冲“小耳朵”，后来被称为<a class="wiki" href="https://en.wikipedia.org/wiki/Gibbs_phenomenon" target="_blank" rel="noopener">吉布斯现象 ↗</a>。</p>
+    </div>
 
-<section id="code" class="wrap chapter">
-<div class="kicker"><b>04</b> CODE PRACTICE</div><h2>写几行，把直觉变成代码</h2>
-<p class="lead">刚才的三个实验各有一个关键判断：两次投影怎样合成幅度，哪些图像频点在圆里，哪些声音频点落在啸声附近。每题补 1–2 行，把这个判断写出来，再用「运行测试」检查。</p>
-<div class="lab codebox"><div class="tabbar" aria-label="选择练习"><button data-task="0">01 · 测频率</button><button data-task="1">02 · 图像低通</button><button data-task="2">03 · 语音陷波</button></div>
-<div class="codeinner"><h3 id="taskTitle"></h3><p id="taskText"></p><label class="sr" for="editor">JavaScript 编辑器</label><textarea id="editor" rows="9" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
-<div class="audiobar"><button id="run" class="action" type="button">▶ 运行测试</button><button id="reset" class="secondary" type="button">重置这道题</button></div><pre id="testOut" role="status">准备就绪。补完函数后运行测试。</pre>
-<details><summary>查看提示</summary><p id="hint"></p></details><details id="answer"><summary>查看参考答案</summary><pre id="solution"></pre></details></div></div>
-</section>
-<section class="wrap chapter" id="check">
-<div class="kicker"><b>05</b> CHECK YOUR UNDERSTANDING</div>
-<h2>换一道题，试着自己解释</h2>
-<p class="lead">先用自己的话回答，再展开核对。</p>
-<details><summary>整张图统一调亮，频谱里哪个位置变化最大？</summary><p>在没有像素被截断的情况下，所有像素都加同一个常数，只有中心的零频率（直流）分量会变化。它对应平均亮度。</p></details>
-<details><summary>把一句话整体往后平移，幅度谱一定能看出来吗？</summary><p>如果信号仍完整地落在同一段分析窗里，只做纯时间平移，各频率的幅度保持不变，相位发生变化。语谱图上的发音则会整体往后移。</p></details>
-<details><summary>假如 1 kHz 尖声和你要保留的人声恰好在同一时刻、同一频带，能靠陷波把它们完全分开吗？</summary><p>这段频带里存着两者叠加的结果。陷波会把两者在这段频带的贡献一起压低。要进一步分开，就需要利用额外线索，例如干扰持续不变而语音不断变化。</p></details>
-</section>
+    <div class="lab">
+      <div class="labhead"><span>实验 02A</span><strong>手绘铁棒温度，看正弦级数如何拼出形状并随时间冷却</strong></div>
+      <div class="controls">
+        <label>初始温度预设
+          <select id="heatPreset">
+            <option value="step">中间加热台阶</option>
+            <option value="tri">三角尖峰</option>
+            <option value="double">双热源分布</option>
+            <option value="draw">手绘自由温度（在左图直接画）</option>
+          </select>
+        </label>
+        <label>叠加级数项数 <output id="heatTermsVal"></output><input id="heatTerms" type="range" min="1" max="60" value="5"></label>
+        <label>冷却时间 t <output id="heatTimeVal"></output><input id="heatTime" type="range" min="0" max="0.12" step="0.001" value="0"></label>
+      </div>
+      <div class="pair">
+        <figure>
+          <figcaption>铁棒热力视图与温度曲线 <span>可按住鼠标手绘 · 灰虚线：目标 · 绿实线：级数重建</span></figcaption>
+          <canvas id="heatPlot" class="interactive-canvas" width="720" height="320"></canvas>
+        </figure>
+        <figure>
+          <figcaption>拆开看前几项的贡献 <span>绿：第 1 项 · 紫：第 3 项 · 橙虚线：第 5 项</span></figcaption>
+          <canvas id="heatModes" width="720" height="320"></canvas>
+        </figure>
+      </div>
+      <div class="note"><b>观察提示</b><p id="heatNote"></p></div>
+    </div>
+
+    <div class="reading">
+      <h3>关键一步：傅里叶怎么知道每条正弦曲线该放多少？</h3>
+      <p>既然任意形状都能拆成正弦之和，怎么反过来测出第 n 项的权重？傅里叶给出了一把极巧妙的<strong>“正交尺子”</strong>：拿待测信号乘以“第 n 项标准波”，再把整段面积加起来（积分）。当信号里的频率恰好等于尺子频率时，波峰乘波峰、波谷乘波谷，<strong>结果全是正数（纯绿色）</strong>；只要频率不相等，正负面积就会精准抵消归零！</p>
+    </div>
+
+    <div class="lab">
+      <div class="labhead"><span>实验 02B</span><strong>正交性“红绿面积抵消”实验室</strong></div>
+      <div class="controls">
+        <label>信号真实频率 <output id="orthoSigFreqVal"></output><input id="orthoSigFreq" type="range" min="1" max="6" step="1" value="3"></label>
+        <label>参考尺子频率 <output id="orthoRefFreqVal"></output><input id="orthoRefFreq" type="range" min="0" max="8" step="0.25" value="2"></label>
+      </div>
+      <div class="pair">
+        <figure>
+          <figcaption>两条波对比 <span>绿实线：原信号 · 紫虚线：参考尺子</span></figcaption>
+          <canvas id="orthoWave" width="720" height="260"></canvas>
+        </figure>
+        <figure>
+          <figcaption>逐点相乘的面积 <span>绿区：正贡献 · 橙区：负贡献</span></figcaption>
+          <canvas id="orthoProd" width="720" height="260"></canvas>
+        </figure>
+      </div>
+      <div class="note"><b>面积读数</b><p id="orthoNote"></p></div>
+    </div>
+
+    <details>
+      <summary>展开公式 · 正交积分与热传导衰减因子</summary>
+      <div class="formula">bₙ = 2 ∫₀¹ T(x, 0) · sin(nπx) dx &nbsp;&nbsp;&nbsp;→&nbsp;&nbsp;&nbsp; T(x, t) = Σₙ bₙ · sin(nπx) · exp(−n²π²t)</div>
+      <p>对于不同的整数 m ≠ n，∫₀¹ sin(mπx) sin(nπx) dx = 0，这就是函数空间的“互相垂直（正交）”。随时间推移，第 n 项以 exp(−n²π²t) 衰减，第 3 项衰减速度是第 1 项的 9 倍，第 10 项则是 100 倍。</p>
+    </details>
+  </section>
+
+  <!-- CHAPTER 3 -->
+  <section id="ch3" class="wrap chapter">
+    <div class="kicker"><b>CHAPTER 03</b> 从级数到变换 · 复平面缠绕与连续频谱</div>
+    <h2>用一把旋转的尺子，测出“任意时刻”的频率与相位</h2>
+    <p class="lead">用正弦/余弦尺子去量信号有个隐藏陷阱：如果信号刚好和余弦错开四分之一周期（正弦方向），余弦尺子量出的面积会是 0！我们必须同时带两把尺子——或者把它们融进一个旋转复数里。</p>
+
+    <div class="reading">
+      <p>凭借<a class="wiki" href="https://en.wikipedia.org/wiki/Euler%27s_formula" target="_blank" rel="noopener">欧拉公式 ↗</a> <code>e^(iθ) = cos θ + i sin θ</code>，一个在复平面单位圆上匀速旋转的箭头，在水平轴上的影子就是余弦波，在垂直轴上的影子就是正弦波。于是我们不再需要分开算两遍，只需让信号顺着圆圈以速度 f 反向“缠绕”起来。</p>
+    </div>
+
+    <!-- Inline Explainer 3A -->
+    <div class="explainer">
+      <div class="explainer-head">
+        <div><span>图解 03A</span> <strong>欧拉公式直观视图：圆周旋转的影子就是正余弦波</strong></div>
+        <button class="chip-btn light" id="expEulerPlay" type="button">▶ 自动旋转</button>
+      </div>
+      <div class="explainer-body">
+        <div class="controls" style="padding: 0 0 12px;">
+          <label>旋转角度 θ <output id="expEulerDegVal"></output><input id="expEulerDeg" type="range" min="0" max="360" step="1" value="45"></label>
+        </div>
+        <div class="euler-grid">
+          <figure>
+            <figcaption>复平面单位圆 <span>绿：实部 cosθ · 紫：虚部 sinθ</span></figcaption>
+            <canvas id="expEulerCircle" width="320" height="260"></canvas>
+          </figure>
+          <figure>
+            <figcaption>展开成两条正交波 <span>两者永远相差 90°</span></figcaption>
+            <canvas id="expEulerWave" width="520" height="260"></canvas>
+          </figure>
+        </div>
+        <p class="explainer-caption">无论信号处在什么相位，总能拆成实部（余弦）与虚部（正弦）两个垂直分量；向量的长度就是幅度，朝向就是相位。</p>
+      </div>
+    </div>
+
+    <div class="reading">
+      <p>傅里叶又往前跨了一步：铁棒总是有限长的吗？如果是<strong>无限长</strong>的固体，或者现实世界里一段<strong>不再重复的脉冲/语音</strong>呢？把周期 T 越拉越长，允许存在的谐波间距 <code>1/T</code> 就越挤越密；当周期趋向无穷大，原本一根根分立的频谱线连成了一条连续曲线——<strong>傅里叶级数</strong>正式蜕变为<a class="wiki" href="https://en.wikipedia.org/wiki/Fourier_transform" target="_blank" rel="noopener">傅里叶变换 ↗</a>。</p>
+    </div>
+
+    <!-- Inline Explainer 3B -->
+    <div class="explainer">
+      <div class="explainer-head">
+        <div><span>图解 03B</span> <strong>把周期 T 拉向无穷：离散谱线如何连成连续频谱</strong></div>
+      </div>
+      <div class="explainer-body">
+        <div class="controls" style="padding: 0 0 12px;">
+          <label>脉冲重复周期 T <output id="expPeriodTVal"></output><input id="expPeriodT" type="range" min="1" max="12" step="0.2" value="2"></label>
+        </div>
+        <div class="pair" style="padding: 0;">
+          <figure>
+            <figcaption>时间域周期脉冲 <span>脉冲宽度固定，周期 T 不断拉长</span></figcaption>
+            <canvas id="expPeriodWave" width="460" height="220"></canvas>
+          </figure>
+          <figure>
+            <figcaption>频谱变化 <span>橙竖线：级数离散谱 · 绿虚线：连续变换包络</span></figcaption>
+            <canvas id="expPeriodSpec" width="460" height="220"></canvas>
+          </figure>
+        </div>
+        <p class="explainer-caption">向右拖动周期 T：两个脉冲离得越远，右图谱线就排得越密，直到完全贴合那条连续的 sinc 包络线。</p>
+      </div>
+    </div>
+
+    <div class="lab">
+      <div class="labhead"><span>实验 03</span><strong>复平面缠绕机与频率/相位探针</strong></div>
+      <div class="controls">
+        <label>缠绕探针频率 f <output id="windingProbeVal"></output><input id="windingProbe" type="range" min="0" max="12" step="0.25" value="3"></label>
+        <label>7 Hz 分量强度 <output id="windingMixVal"></output><input id="windingMix" type="range" min="0" max="1" step="0.05" value="0.55"></label>
+        <label>3 Hz 初相位 φ <output id="windingPhaseVal"></output><input id="windingPhase" type="range" min="0" max="180" step="15" value="0"></label>
+      </div>
+      <div class="triple">
+        <figure>
+          <figcaption>1. 混合信号 x(t) <span>紫虚线：当前探针余弦参考</span></figcaption>
+          <canvas id="windingWave" width="360" height="260"></canvas>
+        </figure>
+        <figure>
+          <figcaption>2. 复平面缠绕轨迹 <span>橙箭：整段曲线的质心 X(f)/N</span></figcaption>
+          <canvas id="windingPlane" width="320" height="260"></canvas>
+        </figure>
+        <figure>
+          <figcaption>3. 单边幅度谱 <span>橙虚线：当前探针读数</span></figcaption>
+          <canvas id="windingSpec" width="360" height="260"></canvas>
+        </figure>
+      </div>
+      <div class="note"><b>看看质心</b><p id="windingNote"></p></div>
+    </div>
+
+    <ol class="steps">
+      <li>把探针从 <strong>3 Hz</strong> 滑到 <strong>4.5 Hz</strong>：看中间画布的缠绕花瓣如何均匀围着原点分布，质心缩回中心 0；再滑到 <strong>7 Hz</strong>，整朵花瓣突然整体偏向一侧，质心弹出！</li>
+      <li>把探针停在 <strong>3 Hz</strong>，拖动<strong>初相位 φ</strong> 从 0° 到 180°：观察中间橙色质心向量绕原点旋转，但右边频谱峰的高度纹丝不动——<strong>幅度看距离，相位看方向</strong>。</li>
+    </ol>
+    <details>
+      <summary>展开公式 · 连续傅里叶正变换与逆变换</summary>
+      <div class="formula">正变换：X(f) = ∫₋∞^∞ x(t) · e^(−i 2π f t) dt &nbsp;&nbsp;|&nbsp;&nbsp; 逆变换：x(t) = ∫₋∞^∞ X(f) · e^(+i 2π f t) df</div>
+      <p>正变换用反向旋转 <code>e^(−i2πft)</code> 把信号里频率为 f 的旋转成分“拉直停在原处”，求出质心坐标；逆变换把所有频率的复旋转向量乘以各自权重 X(f) 重新转起来相加，完美还原原始信号。</p>
+    </details>
+  </section>
+
+  <!-- CHAPTER 4 -->
+  <section id="ch4" class="wrap chapter">
+    <div class="kicker"><b>CHAPTER 04</b> 1965 · 把连续变换装进计算机：采样、混叠与 FFT</div>
+    <h2>电脑只能存离散数字，它怎样高速算出傅里叶变换？</h2>
+    <p class="lead">到了二十世纪，电子计算机普及，但连续积分没法直接放进内存。人们把时间切成离散的采样点（<a class="wiki" href="https://en.wikipedia.org/wiki/Discrete_Fourier_transform" target="_blank" rel="noopener">离散傅里叶变换 DFT ↗</a>），却立刻撞上两道新关卡：<strong>采样太慢会认错频率，点数一多又算得太慢</strong>。</p>
+
+    <div class="reading">
+      <p>第一关叫<a class="wiki" href="https://en.wikipedia.org/wiki/Aliasing" target="_blank" rel="noopener">混叠（Aliasing） ↗</a>：就像电影里高速旋转的车轮偶尔看起来在倒转，如果每秒采样次数 <code>fₛ</code> 不到信号最高频率的两倍，高频波留下的采样点会和某个假的低频波一模一样。这就是<a class="wiki" href="https://en.wikipedia.org/wiki/Nyquist%E2%80%93Shannon_sampling_theorem" target="_blank" rel="noopener">奈奎斯特–香农采样定理 ↗</a>的红线：<code>fₛ &gt; 2 f_max</code>。</p>
+    </div>
+
+    <div class="lab">
+      <div class="labhead"><span>实验 04A</span><strong>采样率太低时会发生什么？实时混叠模拟器</strong></div>
+      <div class="controls">
+        <label>真实信号频率 <output id="aliasSigFreqVal"></output><input id="aliasSigFreq" type="range" min="1" max="16" step="0.5" value="9"></label>
+        <label>采样率 fₛ <output id="aliasSampleRateVal"></output><input id="aliasSampleRate" type="range" min="4" max="32" step="1" value="11"></label>
+      </div>
+      <div style="padding: 0 20px 16px;">
+        <figure>
+          <figcaption>采样重建对比 <span>紫虚线：真实高频波 · 橙点：离散采样 · 绿实线：电脑误认出的重建波</span></figcaption>
+          <canvas id="aliasPlot" width="760" height="280"></canvas>
+        </figure>
+      </div>
+      <div class="note"><b>奈奎斯特诊断</b><p id="aliasNote"></p></div>
+    </div>
+
+    <div class="reading">
+      <p>第二关则是计算速度：用定义计算 N 个频点的 DFT，每个频点都要把 N 个样本乘加一遍，总共需要 <strong>N²</strong> 次运算。如果处理一分钟 44.1 kHz 的音频，直接算 DFT 会慢到绝望。1965 年，库利与图基发表了著名的<a class="wiki" href="https://en.wikipedia.org/wiki/Cooley%E2%80%93Tukey_FFT_algorithm" target="_blank" rel="noopener">快速傅里叶变换（FFT）算法 ↗</a>（高斯早在 1805 年推算小行星轨道时也曾独立写出过同类技巧）：利用旋转因子的对称性与周期性，把长度为 N 的序列不断按<strong>偶数下标</strong>和<strong>奇数下标</strong>对半拆开，复用子结果，使计算量骤降至 <strong>N log₂ N</strong>。</p>
+    </div>
+
+    <!-- Inline Explainer 4B -->
+    <div class="explainer">
+      <div class="explainer-head">
+        <div><span>图解 04B</span> <strong>8 点 FFT 蝶形分治流图 &amp; 复杂度爆炸对比</strong></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="chip-btn light" type="button" data-fft-branch="all" aria-pressed="true">全部蝶形</button>
+          <button class="chip-btn light" type="button" data-fft-branch="even" aria-pressed="false">高亮偶数下标支路</button>
+          <button class="chip-btn light" type="button" data-fft-branch="odd" aria-pressed="false">高亮奇数下标支路</button>
+        </div>
+      </div>
+      <div class="explainer-body">
+        <div class="controls" style="padding: 0 0 12px;">
+          <label>样本点数 N = 2ᵏ <output id="fftSizeVal"></output><input id="fftSizePow" type="range" min="3" max="12" step="1" value="10"></label>
+        </div>
+        <div class="pair" style="padding: 0;">
+          <figure>
+            <figcaption>8 点基-2 FFT 蝶形复用结构 <span>把大问题拆成奇偶两半递归合并</span></figcaption>
+            <canvas id="expFftFlow" width="520" height="280"></canvas>
+          </figure>
+          <figure>
+            <figcaption>运算量对比（log₁₀） <span>橙：直接 DFT (N²) · 绿：FFT (N log₂ N)</span></figcaption>
+            <canvas id="fftCostPlot" width="440" height="280"></canvas>
+          </figure>
+        </div>
+        <p class="explainer-caption" id="fftCostNote"></p>
+      </div>
+    </div>
+
+    <details>
+      <summary>展开公式 · 实信号频谱为什么总有“正负对称”的一对峰？</summary>
+      <div class="formula">X[k] = Σₙ₌₀^(N−1) x[n] · e^(−i 2π k n / N) &nbsp;&nbsp;&nbsp;⇒&nbsp;&nbsp;&nbsp; 若 x[n] 为实数，则 X[N − k] = X*[k]</div>
+      <p>计算机算出的 DFT 下标 k ∈ [0, N−1] 中，前半段 k = 1..N/2−1 对应正频率，后半段 k = N/2+1..N−1 其实是共轭对称的负频率。后面我们在语音或图像里把某个频率删掉时，<strong>必须同时删掉对称的另一半</strong>，逆变换还原回来的声音和像素才会保持为实数。</p>
+    </details>
+  </section>
+
+  <!-- CHAPTER 5 -->
+  <section id="ch5" class="wrap chapter">
+    <div class="kicker"><b>CHAPTER 05</b> 音频实战工坊 · 短时傅里叶变换（STFT）与语谱图</div>
+    <h2>听得见的尖声“吱——”，为什么在时间图上圈不出来？</h2>
+    <p class="lead">现在进入真正的数据处理。假设你录下一句普通话，背后却持续混着一声 1000 Hz 的刺耳啸叫。它在时间上贯穿整段录音，剪掉任何一秒都会连人声一起毁掉；但在频域里，它只占着一条极窄的频率线。</p>
+
+    <div class="reading">
+      <p>但只对整段语音做一次 FFT 也不够：那样能看到 1000 Hz 的尖峰，却看不出人声的“啊、衣、乌”分别发生在第几秒。1946 年，Dennis Gabor 提出把长信号切成一格格重叠的短片段，先乘上边缘平缓降为零的<a class="wiki" href="https://en.wikipedia.org/wiki/Window_function" target="_blank" rel="noopener">窗函数（如 Hann 窗） ↗</a>避免截断泄漏，再逐格做 FFT 并排成二维热力图——这就是<a class="wiki" href="https://en.wikipedia.org/wiki/Short-time_Fourier_transform" target="_blank" rel="noopener">短时傅里叶变换（STFT） ↗</a>与<a class="wiki" href="https://en.wikipedia.org/wiki/Spectrogram" target="_blank" rel="noopener">语谱图（Spectrogram） ↗</a>。</p>
+      <p>不过这里藏着一条无法绕开的物理定律（时频测不准原理）：<strong>分析窗越宽，你能分清的频率越细，但时间位置越糊；窗越窄，起音瞬间越清楚，频率线条却变粗。</strong></p>
+    </div>
+
+    <!-- Inline Explainer 5 -->
+    <div class="explainer">
+      <div class="explainer-head">
+        <div><span>图解 05</span> <strong>滑动 Hann 窗与“时频分辨率跷跷板”</strong></div>
+      </div>
+      <div class="explainer-body">
+        <div class="controls" style="padding: 0 0 12px;">
+          <label>分析窗宽度 <output id="expWinWidthVal"></output><input id="expWinWidth" type="range" min="0.08" max="0.6" step="0.02" value="0.24"></label>
+          <label>滑动位置 <output id="expWinPosVal"></output><input id="expWinPos" type="range" min="0.15" max="0.85" step="0.01" value="0.45"></label>
+        </div>
+        <div class="pair" style="padding: 0;">
+          <figure>
+            <figcaption>加窗截取片段 <span>灰：完整信号 · 橙虚线：Hann 窗 · 绿：送入 FFT 的局部片段</span></figcaption>
+            <canvas id="expWindowWave" width="520" height="220"></canvas>
+          </figure>
+          <figure>
+            <figcaption>时频分辨率格子 <span>面积 Δt·Δf 守恒，无法同时无限小</span></figcaption>
+            <canvas id="expWindowTile" width="400" height="220"></canvas>
+          </figure>
+        </div>
+      </div>
+    </div>
+
+    <div class="lab">
+      <div class="labhead"><span>实验 05 · 音频实战</span><strong>交互式语音滤波器与实时语谱图工作台</strong></div>
+      <div class="controls">
+        <label>输入音源
+          <select id="audioMode">
+            <option value="clean">普通话示例 · 干净原声</option>
+            <option value="noisy">示例 + 1 kHz 刺耳啸叫</option>
+            <option value="upload" disabled>已上传的本地音频</option>
+            <option value="mic" disabled>麦克风 3 秒录音</option>
+          </select>
+        </label>
+        <label>频域滤波器
+          <select id="audioFilterType">
+            <option value="none">关闭滤波（原样输出）</option>
+            <option value="notch">陷波滤波（精准挖除窄带啸叫）</option>
+            <option value="lowpass">低通滤波（保留低频，变闷）</option>
+            <option value="highpass">高通滤波（保留高频，去厚重）</option>
+          </select>
+        </label>
+        <label>中心 / 截止频率 <output id="audioFilterFreqVal"></output><input id="audioFilterFreq" type="range" min="100" max="3800" step="20" value="1000"></label>
+        <label>陷波带宽 <output id="audioFilterWidthVal"></output><input id="audioFilterWidth" type="range" min="10" max="200" step="5" value="25"></label>
+      </div>
+      <div class="controls" style="padding-top: 0;">
+        <label>STFT 分析窗长 <output id="windowVal"></output><input id="window" type="range" min="8" max="11" step="1" value="9"></label>
+        <label>上传本地音频（分析前 8 秒）<input type="file" id="audioFile" accept="audio/*"></label>
+      </div>
+      <div class="audiobar">
+        <button class="action" id="play" type="button">▶ 播放当前音频</button>
+        <button class="secondary" id="audioMic" type="button">🎙 录制 3 秒</button>
+        <span id="audioStatus" role="status">正在加载示例语音…</span>
+      </div>
+      <figure class="audiofig">
+        <figcaption>语谱图（STFT） <span>横轴：时间（秒） · 纵轴：频率（Hz） · 淡橙区为当前滤波器衰减频带 · 点击图中任意时刻查看切片</span></figcaption>
+        <canvas id="spectrogram" class="interactive-canvas" width="1000" height="370"></canvas>
+      </figure>
+      <div class="audioprobe">
+        <label for="frame">当前切片观察时刻 <output id="frameVal"></output></label>
+        <input id="frame" type="range" min="0" max="1000" value="300">
+      </div>
+      <figure class="audiofig">
+        <figcaption>该时刻的瞬时幅度谱 <span>观察基频谐波梳状峰与宽大的元音共振峰</span></figcaption>
+        <canvas id="slice" width="1000" height="230"></canvas>
+      </figure>
+      <div class="note"><b>动手挑战</b><p>1) 选「示例 + 1 kHz 啸叫」试听并观察横穿整张语谱图的水平亮线；2) 开启「陷波滤波」并将中心对准 1000 Hz，听声音如何瞬间恢复干净；3) 上传你自己的音频或录 3 秒说话，把窗长从 256 点拉到 2048 点，看语音谐波条纹如何变清晰！</p></div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 6 -->
+  <section id="ch6" class="wrap chapter">
+    <div class="kicker"><b>CHAPTER 06</b> 图像实战工坊 · 二维空间频率与相位的震撼真相</div>
+    <h2>把时间轴变成平面：如何在频谱上用“橡皮擦”修照片？</h2>
+    <p class="lead">如果把声音的一维时间换成照片的二维平面 (x, y)，同样的傅里叶变换就变成了<a class="wiki" href="https://en.wikipedia.org/wiki/Two-dimensional_Fourier_transform" target="_blank" rel="noopener">二维傅里叶变换 ↗</a>（先行后列各做一次 1D FFT）。像素亮度平缓过渡的区域对应低频，锐利边缘、纹理与周期条纹对应高频。</p>
+
+    <div class="reading">
+      <p>在二维频谱图里，中心点 (0, 0) 代表整张图的平均亮度（直流分量）。每一个偏移点 (u, v) 到底长什么样？它对应着一种横跨整张画布的二维黑白正弦波纹——即<a class="wiki" href="https://en.wikipedia.org/wiki/Spatial_frequency" target="_blank" rel="noopener">空间频率 ↗</a>。点离中心越远，波纹越细密；波纹的朝向，永远垂直于原点到 (u, v) 的连线。</p>
+    </div>
+
+    <!-- Inline Explainer 6 -->
+    <div class="explainer">
+      <div class="explainer-head">
+        <div><span>图解 06</span> <strong>点击二维频谱坐标 (u, v)，亲眼看见对应的二维空间波纹</strong></div>
+      </div>
+      <div class="explainer-body">
+        <div class="pair" style="padding: 0;">
+          <figure>
+            <figcaption>二维频谱平面 <span>点击或拖动任意格点（橙点与其对称点成对出现）</span></figcaption>
+            <canvas id="exp2dGrid" class="interactive-canvas pixel-canvas" width="240" height="240" style="max-width:260px;margin:8px auto;"></canvas>
+          </figure>
+          <figure>
+            <figcaption>对应的二维正弦波纹 <span>所有图像都是千百张这种波纹叠出来的</span></figcaption>
+            <canvas id="exp2dWave" class="pixel-canvas" width="240" height="240" style="max-width:260px;margin:8px auto;"></canvas>
+          </figure>
+        </div>
+        <p class="explainer-caption" id="exp2dNote"></p>
+      </div>
+    </div>
+
+    <div class="lab">
+      <div class="labhead"><span>实验 06A · 图像实战</span><strong>二维频谱滤镜与“频谱橡皮擦”去网格</strong></div>
+      <div class="controls">
+        <label>输入图像
+          <select id="pattern">
+            <option value="scene">山峦明月（带周期网格干扰）</option>
+            <option value="stripes">粗细斜条纹叠加</option>
+            <option value="edges">几何方块与圆</option>
+            <option value="upload" disabled>已上传的本地图片</option>
+          </select>
+        </label>
+        <label>频域操作模式
+          <select id="mask">
+            <option value="brush">🖌 频谱橡皮擦（在中间频谱图直接涂抹）</option>
+            <option value="low">低通 · 只留中心圆（模糊/去噪）</option>
+            <option value="high">高通 · 只留外围（提取边缘）</option>
+            <option value="notch">自动陷波 · 精准去 22 轮网格</option>
+            <option value="all">完整频谱 · 原样重建</option>
+          </select>
+        </label>
+        <label>截止半径 <output id="radiusVal"></output><input id="radius" type="range" min="1" max="91" value="16"></label>
+        <label>橡皮擦笔刷大小 <output id="brushSizeVal"></output><input id="brushSize" type="range" min="2" max="14" value="5"></label>
+      </div>
+      <div class="controls" style="padding-top: 0;">
+        <label>上传本地图片（自动居中裁剪为 128×128 灰度）<input type="file" id="imageFile" accept="image/*"></label>
+        <div style="display:flex;align-items:end;">
+          <button class="secondary" id="brushReset" type="button">↺ 清空橡皮擦涂抹</button>
+        </div>
+      </div>
+      <div class="triple imagegrid">
+        <figure>
+          <figcaption>输入灰度图 <span>128 × 128</span></figcaption>
+          <canvas id="original" width="128" height="128"></canvas>
+        </figure>
+        <figure>
+          <figcaption>二维频谱（对数亮度） <span>可按住鼠标涂抹擦除亮斑</span></figcaption>
+          <canvas id="imageSpectrum" class="interactive-canvas" width="128" height="128"></canvas>
+        </figure>
+        <figure>
+          <figcaption>逆 FFT 重建结果 <span id="imageLabel"></span></figcaption>
+          <canvas id="recon" width="128" height="128"></canvas>
+        </figure>
+      </div>
+      <div class="note"><b>试试手</b><p id="imageNote"></p></div>
+    </div>
+
+    <div class="reading">
+      <h3>反直觉的秘密：幅度与相位，到底谁决定“图里画了什么”？</h3>
+      <p>人们看频谱时往往只盯着亮暗分布（<strong>幅度</strong>），以为相位只是无关紧要的偏移量。把两张完全不同图像的幅度和相位互换之后重新做逆变换，结果往往令人大吃一惊。</p>
+    </div>
+
+    <div class="lab">
+      <div class="labhead"><span>实验 06B</span><strong>幅度 vs 相位互换实验：谁才是图像骨架的主人？</strong></div>
+      <div class="controls">
+        <label>图像 A
+          <select id="swapChoiceA">
+            <option value="scene" selected>山峦明月（含网格）</option>
+            <option value="stripes">斜条纹</option>
+            <option value="edges">方块与圆</option>
+            <option value="checker">国际象棋格</option>
+          </select>
+        </label>
+        <label>图像 B
+          <select id="swapChoiceB">
+            <option value="scene">山峦明月（含网格）</option>
+            <option value="stripes">斜条纹</option>
+            <option value="edges" selected>方块与圆</option>
+            <option value="checker">国际象棋格</option>
+          </select>
+        </label>
+      </div>
+      <div class="quad imagegrid">
+        <figure><figcaption>图像 A</figcaption><canvas id="swapA" width="128" height="128"></canvas></figure>
+        <figure><figcaption>图像 B</figcaption><canvas id="swapB" width="128" height="128"></canvas></figure>
+        <figure><figcaption>A 的幅度 + B 的相位</figcaption><canvas id="swapAB" width="128" height="128"></canvas></figure>
+        <figure><figcaption>B 的幅度 + A 的相位</figcaption><canvas id="swapBA" width="128" height="128"></canvas></figure>
+      </div>
+      <div class="note"><b>发现真相</b><p>「A 的幅度 + B 的相位」轮廓竟然长得像 B，「B 的幅度 + A 的相位」轮廓长得像 A！因为<strong>相位记录了各条正弦波峰在空间里的对齐位置</strong>，所有边缘与轮廓都靠相位对准才能浮现。</p></div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 7 -->
+  <section id="ch7" class="wrap chapter">
+    <div class="kicker"><b>CHAPTER 07</b> 动手造轮子 · 跑通可见、可听的代码挑战</div>
+    <h2>写几行 JavaScript，把你刚才学到的直觉变成真实算法</h2>
+    <p class="lead">三道循序渐进的实战题在浏览器沙盒中运行。每道题通过测试后，下方画布都会直接渲染出你自己的代码计算出的频谱、去噪图像或可试听的降噪音频。</p>
+
+    <div class="lab codebox">
+      <div class="tabbar" aria-label="选择代码挑战">
+        <button data-task="0" type="button">01 · 手写 DFT 核心循环</button>
+        <button data-task="1" type="button">02 · 图像去网格掩膜</button>
+        <button data-task="2" type="button">03 · 语音对称陷波器</button>
+      </div>
+      <div class="codeinner">
+        <h3 id="taskTitle"></h3>
+        <p id="taskText"></p>
+        <label class="sr" for="editor">JavaScript 代码编辑器</label>
+        <textarea id="editor" rows="9" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        <div class="audiobar" style="margin: 12px 0;">
+          <button id="run" class="action" type="button">▶ 运行测试并预览效果</button>
+          <button id="reset" class="secondary" type="button">重置这道题</button>
+        </div>
+        <pre id="testOut" role="status">准备就绪。补完函数后点击「运行测试并预览效果」。</pre>
+        <div class="code-preview">
+          <p id="codePreviewCaption">实时效果预览区</p>
+          <canvas id="codeCanvas" width="640" height="220"></canvas>
+          <div style="margin-top: 10px;">
+            <button id="codePlayAudio" class="action" type="button" hidden>▶ 试听你代码降噪后的语音</button>
+          </div>
+        </div>
+        <details><summary>查看提示</summary><p id="hint"></p></details>
+        <details id="answer"><summary>查看参考答案</summary><pre id="solution"></pre></details>
+      </div>
+    </div>
+  </section>
+
+  <!-- EPILOGUE: SELF CHECK & TIMELINE -->
+  <section id="epilogue" class="wrap chapter">
+    <div class="kicker"><b>EPILOGUE</b> 历史全景 &amp; 概念自测</div>
+    <h2>一张时间轴看懂三百年演进，再用五个问题检验理解</h2>
+
+    <div class="timeline">
+      <div class="tl-card">
+        <div class="tl-year">1747–1753</div>
+        <h4>琴弦之争</h4>
+        <p>达朗贝尔写出波动方程，伯努利猜想解能写成驻波之和；欧拉质疑尖角如何由光滑正弦拼出。</p>
+      </div>
+      <div class="tl-card">
+        <div class="tl-year">1807–1822</div>
+        <h4>热传导与傅里叶级数</h4>
+        <p>傅里叶提出任意函数展开为三角级数与正交积分求系数，出版《热的解析理论》。</p>
+      </div>
+      <div class="tl-card">
+        <div class="tl-year">1829</div>
+        <h4>狄利克雷严格收敛</h4>
+        <p>确立分段平滑函数的收敛条件，解释跳变点取左右均值，为现代分析学奠基。</p>
+      </div>
+      <div class="tl-card">
+        <div class="tl-year">1946</div>
+        <h4>短时窗与时频权衡</h4>
+        <p>Gabor 引入局域窗分析（STFT），开启语音语谱图与时频测不准原理研究。</p>
+      </div>
+      <div class="tl-card">
+        <div class="tl-year">1965</div>
+        <h4>Cooley–Tukey FFT</h4>
+        <p>将 N² 复杂度降到 N log₂ N，使实时音频、医学成像与现代通信成为现实。</p>
+      </div>
+    </div>
+
+    <h3>概念自测（先自己思考，再展开核对）</h3>
+    <details>
+      <summary>1. 把一张照片整体提亮（所有像素值都加 +30 且不溢出），二维频谱图里哪个位置会发生变化？</summary>
+      <p>只有正中心坐标 (0, 0) 的<strong>直流分量</strong>会增加，其余所有高频、低频点的数值完全不变——因为常数加减不影响像素之间的相对起伏。</p>
+    </details>
+    <details>
+      <summary>2. 把一段持续 1 秒的纯音整体往后平移 0.2 秒（仍在分析窗内），幅度谱会变吗？</summary>
+      <p><strong>幅度谱完全不变</strong>，变化的只有<strong>相位</strong>。这也是为什么在实验 03 里拖动 3 Hz 初相位时，质心向量只是转圈，右边频谱柱子高度毫发无伤。</p>
+    </details>
+    <details>
+      <summary>3. 为什么在实验 06B 中，互换幅度和相位后，图像的形状总是跟着“相位”走？</summary>
+      <p>幅度只告诉你各种频率的波各有多少“能量”，而相位决定所有波峰在空间里的精确对齐坐标。人的眼睛识别物体高度依赖边缘和轮廓的位置重合，这全靠相位编码。</p>
+    </details>
+    <details>
+      <summary>4. 语音语谱图里，为什么没法把窗长设成“既在时间上精确到 1 毫秒，又在频率上精确到 1 赫兹”？</summary>
+      <p>因为窗宽 Δt 越窄，切出来的波片包含的周期数越少，频率分辨率 Δf ≈ 1/Δt 就越粗；两者乘积存在下限（Δt·Δf ≥ 常数），是波的数学本质决定的权衡。</p>
+    </details>
+    <details>
+      <summary>5. 假如 1000 Hz 啸叫和某人说话恰好在同一个时刻落在 1000 Hz 上，单靠陷波滤波能把它们完美分开吗？</summary>
+      <p>不能。在那一小格时频块里，两者叠加成同一个复数。陷波会把人声在该频段的能量一起压掉。要进一步分离，只能利用额外特征（如啸叫贯穿全段而人声动态变化，做自适应背景相减）。</p>
+    </details>
+  </section>
 </main>
-<footer><div class="wrap"><div class="kicker">FURTHER READING</div><h2>接着读</h2><div class="sources"><a href="https://www.3blue1brown.com/lessons/fourier-transforms/">3Blue1Brown · 用旋转理解傅立叶变换 ↗</a><a href="https://www.cs.cmu.edu/~15322/book/ch05/05.html">CMU · 探针为什么能找到频率 ↗</a><a href="https://docs.opencv.org/4.x/de/dbc/tutorial_py_fourier_transform.html">OpenCV · 图像的二维频谱 ↗</a><a href="https://manual.audacityteam.org/man/spectrogram_view.html">Audacity · 怎样读语谱图 ↗</a></div></div></footer>
-</body></html>
+
+<footer>
+  <div class="wrap">
+    <div class="kicker">FURTHER READING · 深度延伸阅读</div>
+    <h2>参考资料与 Wikipedia 专题</h2>
+    <div class="sources">
+      <a href="https://en.wikipedia.org/wiki/Fourier_series" target="_blank" rel="noopener">Wikipedia · Fourier series（傅里叶级数）↗</a>
+      <a href="https://en.wikipedia.org/wiki/Fourier_transform" target="_blank" rel="noopener">Wikipedia · Fourier transform（傅里叶变换）↗</a>
+      <a href="https://en.wikipedia.org/wiki/Cooley%E2%80%93Tukey_FFT_algorithm" target="_blank" rel="noopener">Wikipedia · Cooley–Tukey FFT algorithm ↗</a>
+      <a href="https://en.wikipedia.org/wiki/Nyquist%E2%80%93Shannon_sampling_theorem" target="_blank" rel="noopener">Wikipedia · Nyquist–Shannon sampling theorem ↗</a>
+      <a href="https://en.wikipedia.org/wiki/Short-time_Fourier_transform" target="_blank" rel="noopener">Wikipedia · Short-time Fourier transform ↗</a>
+      <a href="https://en.wikipedia.org/wiki/Two-dimensional_Fourier_transform" target="_blank" rel="noopener">Wikipedia · Two-dimensional Fourier transform ↗</a>
+      <a href="https://www.3blue1brown.com/lessons/fourier-transforms/" target="_blank" rel="noopener">3Blue1Brown · 用旋转理解傅立叶变换 ↗</a>
+      <a href="https://www.e-rara.ch/doi/10.3931/e-rara-19706" target="_blank" rel="noopener">1822 原著 · 《热的解析理论》数字馆藏 ↗</a>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
